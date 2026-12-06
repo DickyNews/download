@@ -169,21 +169,21 @@
 
     // --- DATA SOSIAL MEDIA ASLI ---
     const mySocials = [
+        { n: "Follow Saluran WhatsApp", i: "fab fa-whatsapp", link: "https://whatsapp.com/channel/0029VbEWo9t0lwgmsyTMOM2S", verb: "follow" },
         { n: "Subscribe YouTube Utama", i: "fab fa-youtube yt", link: "https://youtube.com/@dickynews", verb: "subscribe" },
         { n: "Subscribe YouTube Kedua", i: "fab fa-youtube yt", link: "https://www.youtube.com/@GODickyNews", verb: "subscribe" },
         { n: "Follow Instagram", i: "fab fa-instagram ig", link: "https://www.instagram.com/dickynews", verb: "follow" },
         { n: "Follow TikTok", i: "fab fa-tiktok tk", link: "https://www.tiktok.com/@dickynewsofficial", verb: "follow" },
-        { n: "Follow Facebook", i: "fab fa-facebook fb", link: "https://www.facebook.com/dickynews45", verb: "follow" },
-        { n: "Follow Saluran WhatsApp", i: "fab fa-whatsapp", link: "https://whatsapp.com/channel/0029VbEWo9t0lwgmsyTMOM2S", verb: "follow" }
+        { n: "Follow Facebook", i: "fab fa-facebook fb", link: "https://www.facebook.com/dickynews45", verb: "follow" }
     ];
     const SOCIAL_CONFIG_ENDPOINT = "https://dickynews-publisher.alinkdicky45.workers.dev/social-config";
     function applySocialConfig(config) {
       if (!config || typeof config !== "object") return;
-      const pairs = [[0,"socialMainYt"],[1,"socialSecondYt"],[2,"socialInstagram"],[3,"socialTiktok"],[4,"socialFacebook"],[5,"socialWhatsappChannel"]];
+      const pairs = [[0,"socialWhatsappChannel"],[1,"socialMainYt"],[2,"socialSecondYt"],[3,"socialInstagram"],[4,"socialTiktok"],[5,"socialFacebook"]];
       for (const [index,key] of pairs) { try { const u=new URL(config[key]); if(u.protocol==="https:") mySocials[index].link=u.href; } catch {} }
-      if (config.taskYtName) mySocials[0].n=config.taskYtName;
-      if (config.taskVideoName) mySocials[1].n=config.taskVideoName;
-      if (config.taskWhatsappName) mySocials[5].n=config.taskWhatsappName;
+      if (config.taskYtName) mySocials[1].n=config.taskYtName;
+      if (config.taskVideoName) mySocials[2].n=config.taskVideoName;
+      if (config.taskWhatsappName) mySocials[0].n=config.taskWhatsappName;
     }
 
     const params = new URLSearchParams(window.location.search);
