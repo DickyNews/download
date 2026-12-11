@@ -1,0 +1,22 @@
+{
+  "index.html": {
+    "css": "assets/css/index.css",
+    "js": [
+      "assets/js/index.js"
+    ]
+  },
+  "unlock-link.html": {
+    "css": "assets/css/unlock-link.css",
+    "js": [
+      "assets/js/unlock-link-animation.js",
+      "assets/js/unlock-link-flow.js"
+    ]
+  },
+  "unlock-like.html": {
+    "css": "assets/css/unlock-like.css",
+    "js": [
+      "assets/js/unlock-like-animation.js",
+      "assets/js/unlock-like-flow.js"
+    ]
+  }
+}

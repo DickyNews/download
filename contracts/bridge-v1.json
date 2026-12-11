@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "publisher": "https://dickynews-publisher.alinkdicky45.workers.dev",
+  "website": "https://official.dickynews.com/",
+  "admin": "https://dickynews.github.io/youtubeadmin/",
+  "repository": "DickyNews/download",
+  "branch": "main",
+  "workflow": "publish-web-utama-link.yml",
+  "publish": {
+    "action": "update_download_links",
+    "mode": "link",
+    "input": "target_config",
+    "fields": [
+      "mediafire_url",
+      "version_suffix"
+    ],
+    "targets": [
+      "gb_WA_pro",
+      "mb_WA",
+      "delta_WA",
+      "lite_x_WA",
+      "wa_enhancer_ori",
+      "wa_enhancer_biz"
+    ]
+  },
+  "social": {
+    "path": "/social-config",
+    "keys": [
+      "socialWhatsappChannel",
+      "socialMainYt",
+      "socialSecondYt",
+      "socialInstagram",
+      "socialTiktok",
+      "socialFacebook"
+    ],
+    "order": [
+      "Follow Saluran WhatsApp",
+      "Subscribe YouTube Utama",
+      "Subscribe YouTube Kedua",
+      "Follow Instagram",
+      "Follow TikTok",
+      "Follow Facebook"
+    ]
+  },
+  "routes": {
+    "link": "unlock-link.html",
+    "like": "unlock-like.html",
+    "payload": "v",
+    "mode": "module",
+    "legacyBypass": "method=bypass"
+  }
+}
