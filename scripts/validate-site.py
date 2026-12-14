@@ -39,4 +39,5 @@ with tempfile.TemporaryDirectory() as directory:
     env["TARGET_CONFIG"]=json.dumps({"items":{"unknown":{"mediafire_url":"https://example.com"}}})
     assert subprocess.run(["python3",str(root/"scripts/publish-links.py")],cwd=p,env=env,capture_output=True).returncode!=0
     assert (p/"index.html").read_text()==after
+subprocess.run(["node",str(root/"scripts/admin-direct-test.mjs")],check=True)
 print("PASS: asset structure, syntax, six task order, publisher fixture, unchanged other links, rejected invalid target")

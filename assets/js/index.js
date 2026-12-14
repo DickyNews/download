@@ -26,35 +26,46 @@
             const blockScreen = document.getElementById("block-screen");
             
             // --- 2. LOGIKA PARAMETER BYPASS (JEMBATAN URL) ---
+            const adminSessionKey = "dickynews_admin_direct_until";
+            const adminRequested = urlParams.get("admin_direct") === "1" && urlParams.has("ticket");
             let adminDirect = false;
-            if (urlParams.get("admin_direct") === "1" && urlParams.get("ticket")) {
-                try {
-                    const ticket = urlParams.get("ticket");
-                    const response = await fetch("https://dickynews-publisher.alinkdicky45.workers.dev/admin-ticket/consume?ticket=" + encodeURIComponent(ticket), { cache: "no-store" });
-                    const data = await response.json().catch(() => ({}));
-                    if (response.ok && data.success === true) {
-                        localStorage.setItem("dickynews_admin_direct_until", String(Date.now() + 8 * 60 * 60 * 1000));
-                        adminDirect = true;
-                    }
-                } catch (_) {}
-                urlParams.delete("ticket");
-                urlParams.delete("admin_direct");
-                history.replaceState(null, "", window.location.pathname + (urlParams.toString() ? "?" + urlParams.toString() : "") + window.location.hash);
-            }
-            adminDirect = adminDirect || (urlParams.get("admin_direct") === "1" &&
-                Number(localStorage.getItem("dickynews_admin_direct_until") || 0) > Date.now());
-
-            const unlockUntil = Number(localStorage.getItem("dickynews_download_unlock_until") || 0);
-            const allowedEntry = (!!referrer && (referrer.includes("dickynews.github.io/youtubeadmin") || referrer.includes("official.dickynews.com") || referrer.startsWith("https://dickynews.github.io/"))) || unlockUntil > Date.now() || method === "bypass";
-            if (method === "bypass") localStorage.setItem("dickynews_download_unlock_until", String(Date.now() + 8 * 60 * 60 * 1000));
+            let verifyingAdmin = adminRequested;
+            let allowedEntry = false;
+            // Install the guard before the asynchronous ticket exchange.
             document.querySelectorAll('.download-list .target-link').forEach((button) => {
                 button.addEventListener('click', (event) => {
+                    if (verifyingAdmin) { event.preventDefault(); return; }
                     if (!allowedEntry && !adminDirect) {
                         event.preventDefault();
                         blockScreen.style.display = "flex";
                     }
                 });
             });
+            if (adminRequested) {
+                const ticket = urlParams.get("ticket");
+                // Remove the one-time credential immediately and never retain it in storage.
+                urlParams.delete("ticket");
+                urlParams.delete("admin_direct");
+                history.replaceState(null, "", window.location.pathname + (urlParams.toString() ? "?" + urlParams.toString() : "") + window.location.hash);
+                try { sessionStorage.removeItem(adminSessionKey); } catch (_) {}
+                try {
+                    const response = await fetch("https://dickynews-publisher.alinkdicky45.workers.dev/admin-ticket/consume?ticket=" + encodeURIComponent(ticket), { cache: "no-store" });
+                    const data = await response.json().catch(() => ({}));
+                    if (response.ok && data.success === true) {
+                        const seconds = Math.min(28800, Number(data.expires_in) || 28800);
+                        if (seconds > 0) {
+                            adminDirect = true;
+                            try { sessionStorage.setItem(adminSessionKey, String(Date.now() + seconds * 1000)); } catch (_) {}
+                        }
+                    }
+                } catch (_) {}
+            } else {
+                try { adminDirect = Number(sessionStorage.getItem(adminSessionKey) || 0) > Date.now(); } catch (_) {}
+            }
+
+            const unlockUntil = Number(localStorage.getItem("dickynews_download_unlock_until") || 0);
+            allowedEntry = (!!referrer && (referrer.includes("dickynews.github.io/youtubeadmin") || referrer.includes("official.dickynews.com") || referrer.startsWith("https://dickynews.github.io/"))) || unlockUntil > Date.now() || method === "bypass";
+            if (method === "bypass") localStorage.setItem("dickynews_download_unlock_until", String(Date.now() + 8 * 60 * 60 * 1000));
 
             const decodeDestination = (raw) => {
                 try {
@@ -90,7 +101,8 @@
                 const normalUrl = method ? `${originalUrl}&method=${method}` : originalUrl;
                 el.href = adminDirect ? decodeDestination(normalUrl) : normalUrl;
                 if (adminDirect) {
-                    el.removeAttribute("target");
+                    el.target = "_blank";
+                    el.rel = "noopener noreferrer";
                     el.title = "Akses langsung admin";
                 }
             };
@@ -105,6 +117,8 @@
             document.getElementById('link-tutorial').href = LINK_SETTINGS.video_tutorial;
             document.getElementById('link-zarchiver').href = LINK_SETTINGS.zarchiver;
             document.getElementById('link-wa-root').href = LINK_SETTINGS.WA_root_detail;
+
+            verifyingAdmin = false;
 
             // --- 3. INIT INFRASTRUKTUR ANIMASI (AOS) ---
             AOS.init({ duration: 700, once: false, mirror: true, offset: 30, disable: false });
