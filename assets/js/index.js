@@ -52,7 +52,7 @@
                     const response = await fetch("https://dickynews-publisher.alinkdicky45.workers.dev/admin-ticket/consume?ticket=" + encodeURIComponent(ticket), { cache: "no-store" });
                     const data = await response.json().catch(() => ({}));
                     if (response.ok && data.success === true) {
-                        const seconds = Math.min(28800, Number(data.expires_in) || 28800);
+                        const seconds = Math.min(28800, Number(data.expires_in));
                         if (seconds > 0) {
                             adminDirect = true;
                             try { sessionStorage.setItem(adminSessionKey, String(Date.now() + seconds * 1000)); } catch (_) {}
@@ -63,34 +63,32 @@
                 try { adminDirect = Number(sessionStorage.getItem(adminSessionKey) || 0) > Date.now(); } catch (_) {}
             }
 
-            const unlockUntil = Number(localStorage.getItem("dickynews_download_unlock_until") || 0);
+            let unlockUntil = 0;
+            try { unlockUntil = Number(localStorage.getItem("dickynews_download_unlock_until") || 0); } catch (_) {}
             allowedEntry = (!!referrer && (referrer.includes("dickynews.github.io/youtubeadmin") || referrer.includes("official.dickynews.com") || referrer.startsWith("https://dickynews.github.io/"))) || unlockUntil > Date.now() || method === "bypass";
-            if (method === "bypass") localStorage.setItem("dickynews_download_unlock_until", String(Date.now() + 8 * 60 * 60 * 1000));
+            if (method === "bypass") { try { localStorage.setItem("dickynews_download_unlock_until", String(Date.now() + 8 * 60 * 60 * 1000)); } catch (_) {} }
 
+            // Publications may contain either JSON {url, ...} or a legacy
+            // Base64 URL string. Decode only for the verified admin session.
             const decodeDestination = (raw) => {
                 try {
                     const u = new URL(raw);
                     const encoded = u.searchParams.get("v");
-                    if (!encoded) return raw;
-                    if (u.searchParams.get("module") === "link") {
-                        const normalized = encoded.replace(/-/g, "+").replace(/_/g, "/");
-                        const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
-                        const data = JSON.parse(atob(padded));
-                        const destination = new URL(data.url);
-                        const isMediaFire=destination.protocol==="https:"&&/(^|\.)mediafire\.com$/i.test(destination.hostname)&&/^\/(file|download)\//i.test(destination.pathname);
-                        const isEnhancerRepo=destination.protocol==="https:"&&destination.hostname==="github.com"&&destination.pathname.replace(/\/$/,"")==="/Dev4Mod/waenhancer";
-                        if (isMediaFire || isEnhancerRepo) return destination.href;
-                        return raw;
-                    }
-                    if (u.pathname.includes("/linkdickynews/")) {
-                        const normalized = encoded.replace(/-/g, "+").replace(/_/g, "/");
-                        const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
-                        const binary = atob(padded);
-                        const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-                        const destination = new TextDecoder().decode(bytes);
-                        const target = new URL(destination);
-                        if ((target.protocol === "https:" || target.protocol === "http:") && /(^|\.)mediafire\.com$/i.test(target.hostname)) return target.href;
-                    }
+                    if (!encoded || (u.searchParams.get("module") !== "link" && !u.pathname.includes("/linkdickynews/"))) return raw;
+                    const normalized = encoded.replace(/-/g, "+").replace(/_/g, "/");
+                    const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+                    const binary = atob(padded);
+                    const decoded = new TextDecoder().decode(Uint8Array.from(binary, ch => ch.charCodeAt(0)));
+                    let destinationUrl = decoded;
+                    try {
+                        const payload = JSON.parse(decoded);
+                        if (payload && typeof payload.url === "string") destinationUrl = payload.url;
+                    } catch (_) {} // Legacy payload is the destination itself.
+                    const destination = new URL(destinationUrl);
+                    if (destination.protocol !== "https:" || destination.username || destination.password || destination.port) return raw;
+                    const isMediaFire = ["mediafire.com", "www.mediafire.com"].includes(destination.hostname) && /^\/(file|download)\//i.test(destination.pathname);
+                    const isEnhancerRepo = destination.hostname === "github.com" && destination.pathname.replace(/\/$/, "") === "/Dev4Mod/waenhancer";
+                    if (isMediaFire || isEnhancerRepo) return destination.href;
                 } catch (_) {}
                 return raw;
             };
